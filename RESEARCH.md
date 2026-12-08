@@ -1,4 +1,4 @@
-> **Rename note (2026-12-08).** This project was renamed from RetrievalLens to **PassageProbe** after the round 2 name screen (see NAME-CHECK-2026-12-08.md) found the working name blocked by an existing project and PassageProbe fully CLEAR. The research notes below are the original build-time record and keep the working name.
+> **Rename note (2026-12-08).** This project was renamed from RetrievalLens to **PassageProbe** after a name screen found the working name blocked by an existing project and PassageProbe fully CLEAR. The research notes below are the original build-time record and keep the working name.
 
 # RetrievalLens Research Notes
 
@@ -41,7 +41,7 @@ single-purpose RAG workbench.
 - `vectorlens` (PyPI): local dashboard attributing hallucinated sentences
   to chunks, requires instrumenting your RAG code.
 - `vbj1808/retrieval-lens` (GitHub, MCP server): logs retrieval steps from
-  MCP agents for audit/replay — see the name check.
+  MCP agents for audit/replay.
 
 ## Differentiation RetrievalLens actually delivers
 

@@ -3,13 +3,9 @@
 **A visual debugging, evaluation, and optimization platform for retrieval-augmented generation (RAG) systems.**
 
 > **A note on the name.** This project was renamed to **PassageProbe** on
-> 2026-12-08. Its original working name, "RetrievalLens," was rated
-> CAUTION (strong) in the pre-publication name check
-> (NAME-CHECK-2026-12-08.md): an existing open-source MCP server,
-> `vbj1808/retrieval-lens`, already uses that exact name in the RAG
-> retrieval debugging space. PassageProbe was fully screened in round 2
-> of that check and came back CLEAR, with nothing using the exact name
-> in any field. Nothing has been published.
+> 2026-12-08. Its original working name, "RetrievalLens," was already in
+> use by an existing open-source MCP server, `vbj1808/retrieval-lens`,
+> in the RAG retrieval debugging space, so a different name was chosen.
 
 PassageProbe is not another chatbot over your documents. It is a lab bench for the RAG pipeline itself: upload documents, watch how they are extracted and chunked, run the same question through keyword, semantic, and hybrid retrieval side by side, inspect the exact context that would be handed to a model, check every answer claim against its source passage, and measure retrieval quality against labeled relevant passages.
 
@@ -17,20 +13,29 @@ Everything runs **locally and offline by default**. No API keys, no model downlo
 
 ![PassageProbe pipeline diagram](docs/architecture.svg)
 
-## Screenshots
+## What running the app shows
 
-<!-- TODO (publication): replace these labeled placeholders with real captures. -->
-- `[Screenshot placeholder: Query Lab — pipeline stages, retrieved passages, claim inspection]`
-- `[Screenshot placeholder: Chunk Explorer — chunk grid with retrieved chunks outlined]`
-- `[Screenshot placeholder: Strategy Arena — BM25 vs semantic vs hybrid side by side]`
-- `[Screenshot placeholder: Quality Dashboard — saved evaluation runs and optimizer]`
+There are no screenshots in this repository. Running the app opens a
+local web interface with these views:
+
+- **Query Lab** — the pipeline stages for a question, the retrieved
+  passages, and claim inspection.
+- **Chunk Explorer** — a grid of document chunks, with the chunks
+  retrieved by the last query outlined.
+- **Strategy Arena** — BM25, semantic, and hybrid retrieval results for
+  one query shown side by side.
+- **Quality Dashboard** — saved evaluation runs and the configuration
+  optimizer.
 
 ## Quickstart
 
 ```sh
-./run.sh
+bash run.sh
 # or: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python app.py
 ```
+
+On Windows, run `run.ps1` in PowerShell instead, or use WSL and follow
+the `bash run.sh` instructions above.
 
 Open http://127.0.0.1:5000 and click **Load demo corpus**. The demo loads six bundled documents from a fictional company (Northwind Logistics) plus a labeled evaluation set, and every feature works immediately.
 

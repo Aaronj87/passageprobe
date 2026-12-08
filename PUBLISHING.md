@@ -8,9 +8,8 @@ Aaron's explicit approval.
 The name decision is **done**. The original working name "RetrievalLens"
 was rated CAUTION (strong) because an existing open-source MCP server,
 `vbj1808/retrieval-lens`, already uses the exact name in the RAG
-retrieval debugging space. In round 2 of
-[NAME-CHECK-2026-12-08.md](NAME-CHECK-2026-12-08.md), **PassageProbe**
-was fully screened (products, companies, GitHub, PyPI/npm, live sites,
+retrieval debugging space. **PassageProbe**
+was screened (products, companies, GitHub, PyPI/npm, live sites,
 trademarks) and came back **CLEAR**, and the project was renamed to
 PassageProbe on 2026-12-08: folder, package, README, UI, environment
 variables, and export filenames. Suggested repository name:
@@ -33,9 +32,9 @@ variables, and export filenames. Suggested repository name:
 
 - [x] Decide the final name and rename — done 2026-12-08: PassageProbe
       (fully CLEAR in the round 2 name screen).
-- [ ] Replace the labeled screenshot placeholders in README.md with real
-      captures (Query Lab, Chunk Explorer, Strategy Arena, Quality
-      Dashboard).
+- [ ] Optional: add real captures (Query Lab, Chunk Explorer, Strategy
+      Arena, Quality Dashboard) to README.md, which currently describes
+      those views in text only.
 - [ ] Optional: record a short demo GIF (load demo corpus → per diem
       question → watch the outdated policy rank first and the Investigator
       flag the conflict).
