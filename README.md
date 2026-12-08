@@ -1,91 +1,162 @@
 # PassageProbe
 
-**A visual debugging, evaluation, and optimization platform for retrieval-augmented generation (RAG) systems.**
+A lab bench for debugging retrieval-augmented generation (RAG) pipelines: watch how documents are chunked, compare retrieval strategies side by side, inspect the exact context a model would receive, and check every answer claim against its source passage.
 
-> **A note on the name.** This project was renamed to **PassageProbe** on
-> 2026-12-08. Its original working name, "RetrievalLens," was already in
-> use by an existing open-source MCP server, `vbj1808/retrieval-lens`,
-> in the RAG retrieval debugging space, so a different name was chosen.
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![Language](https://img.shields.io/badge/language-Python-yellow)
+[![CI](https://github.com/Aaronj87/passageprobe/actions/workflows/ci.yml/badge.svg)](https://github.com/Aaronj87/passageprobe/actions/workflows/ci.yml)
 
-PassageProbe is not another chatbot over your documents. It is a lab bench for the RAG pipeline itself: upload documents, watch how they are extracted and chunked, run the same question through keyword, semantic, and hybrid retrieval side by side, inspect the exact context that would be handed to a model, check every answer claim against its source passage, and measure retrieval quality against labeled relevant passages.
+![PassageProbe Query Lab showing the pipeline stages, retrieved passages, and a citation-checked extractive answer](docs/screenshots/02-query-lab.png)
 
-Everything runs **locally and offline by default**. No API keys, no model downloads, no external calls. The demo corpus is real retrieval over bundled documents, not canned results.
+## Overview
 
-![PassageProbe pipeline diagram](docs/architecture.svg)
+RAG systems usually fail quietly. The answer sounds fine, but the retriever fetched the wrong passage, the chunking split a policy in half, or the model cited a source that does not support the claim. PassageProbe makes each stage visible and measurable: document extraction, chunking with adjustable size and overlap, keyword (BM25), vector, and hybrid retrieval, context assembly, answer generation, and citation verification, with per-stage timing and the actual data at every step.
 
-## What running the app shows
+Evaluation is built in rather than bolted on. A labeled dataset (each question names the document and the verbatim passage that should be retrieved) produces Recall@K, Precision@K, MRR, and citation coverage per configuration, so chunking and strategy choices are made from measurements, not vibes. The optimizer recommends the best measured configuration and tells you when the evidence is thin.
 
-There are no screenshots in this repository. Running the app opens a
-local web interface with these views:
+Everything runs locally and offline by default. No API keys, no model downloads, no external calls. One honest consequence: the default embedder is a deterministic feature-hashing embedder. It is lexical, not neural, and the UI badge says so. It is good enough to debug pipeline mechanics and compare configurations; plug in a real embedding endpoint (below) when you need semantic quality.
 
-- **Query Lab** — the pipeline stages for a question, the retrieved
-  passages, and claim inspection.
-- **Chunk Explorer** — a grid of document chunks, with the chunks
-  retrieved by the last query outlined.
-- **Strategy Arena** — BM25, semantic, and hybrid retrieval results for
-  one query shown side by side.
-- **Quality Dashboard** — saved evaluation runs and the configuration
-  optimizer.
+## Key features
 
-## Quickstart
+- **Document library**: upload PDF, DOCX, Markdown, and text files (10 MB limit), with extraction you can inspect page by page.
+- **Chunk Explorer**: see exactly how a document was split, with chunk size and overlap controls that re-chunk the corpus live.
+- **Query Lab**: run one question through the full pipeline with stage timings, retrieved passages with BM25 and cosine scores, the assembled context, and the answer with claim-by-claim citation support.
+- **Strategy Arena**: run the same question through BM25, vector, and hybrid retrieval side by side.
+- **Citation Inspector**: every answer claim is matched against its cited passage and marked supported or unsupported. A citation shows where text came from; the inspector checks whether it actually backs the claim.
+- **Evaluation harness**: labeled questions with gold passages; Recall@K, Precision@K, MRR, latency, and citation coverage per run, exportable as JSON and CSV, with a per-run HTML report.
+- **Optimizer**: recommends the measured-best chunking and strategy configuration across saved runs, with an honesty note when few configurations have been measured.
+- **Investigator findings**: label-driven diagnostics (for example, the gold passage was chunked away, or a stale document version outranked the current one).
+- **Demo corpus included**: six fictional Northwind Logistics documents, including a trap the debugger is meant to catch: a 2024 travel policy and its 2026 replacement, plus a vendor promo page.
 
-```sh
+## Installation and Quick Start
+
+Requirements: Python 3.12 (CI uses 3.12) and Git. Dependencies: Flask, pypdf, python-docx. No API key or model download is required for the default offline mode.
+
+### Linux and macOS
+
+```bash
+git clone https://github.com/Aaronj87/passageprobe.git
+cd passageprobe
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Or the launcher, which creates the virtualenv on first run:
+
+```bash
 bash run.sh
-# or: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python app.py
 ```
 
-On Windows, run `run.ps1` in PowerShell instead, or use WSL and follow
-the `bash run.sh` instructions above.
+### Windows PowerShell
 
-Open http://127.0.0.1:5000 and click **Load demo corpus**. The demo loads six bundled documents from a fictional company (Northwind Logistics) plus a labeled evaluation set, and every feature works immediately.
-
-## What you can do
-
-- **Library** — upload PDF, TXT, Markdown, or DOCX (validated by content, not just extension; 10 MB default limit). Inspect the extracted text, character/word counts, and per-page text for PDFs.
-- **Chunk Explorer** — see exactly how the active chunk size and overlap slice each document, with character offsets. Change the configuration and the slicing changes; chunks retrieved by your last query are outlined.
-- **Query Lab** — run a question and see the full pipeline: index → retrieval → context assembly → answer → citation check, each stage timed. The assembled context is shown **verbatim**. Answers default to an **extractive** mode (sentences lifted from the top passages with numbered citations, no language model involved, labeled as such).
-- **Retrieval Strategy Arena** — one query through BM25, semantic, and hybrid retrieval side by side, with scores, latency, top-K overlap, and per-strategy metrics when the question is labeled.
-- **Citation Inspector** — click any answer claim to see its best-matching source passage. Claims with weak support are flagged **POTENTIALLY UNSUPPORTED** for human review. You can also paste an answer from your own LLM and check it against the retrieved passages. A citation shows where text came from; it does not prove a claim is correct.
-- **Failure Investigator** — deterministic findings on every labeled query, labeled **VERIFIED** (provable from labels, the full ranking, or the support heuristic), **SUSPECTED** (a pattern, e.g. conflicting values in retrieved passages, weak top scores), or **RECOMMENDATION**. It catches, with evidence: relevant chunks ranked below the top-K cutoff, relevant passages split across chunk boundaries, questions the corpus cannot answer, and unsupported claims.
-- **Quality Dashboard** — run the bundled evaluation set across chunk/retrieval configurations. Every run is saved to SQLite with its complete configuration (chunk size, overlap, strategy, K, embedder, dataset version). Metrics: Precision@K, Recall@K, MRR, citation coverage, reference passage coverage, latency. Export any run as JSON or CSV, or open a printable HTML report.
-- **Configuration Optimizer** — reads the saved runs and names the **measured-best** configuration by Recall@K (ties broken by latency), showing the evidence table it came from. It never claims a configuration is "optimal", and it says so when only one configuration has been measured.
-
-## The demo corpus teaches on purpose
-
-The bundled Northwind Logistics documents contain planted retrieval challenges:
-
-- An **outdated 2024 travel policy** sits next to the current 2026 policy with different hotel caps and per diem amounts. For the per diem question, the outdated document currently ranks first in all three strategies — the Investigator flags the conflict, and the metrics show why ranking position matters.
-- A **keyword-stuffed vendor brochure** repeats "travel hotel booking discount" without containing a single policy fact, to trap naive keyword retrieval.
-- A question about **pet insurance** that no document answers, demonstrating missing-context detection.
-- A long handbook passage about the remote-work stipend that small chunk sizes split across boundaries.
-
-## Embeddings without downloads
-
-The default embedder is built in: a deterministic 256-dimension **feature-hashing lexical embedder** (unigrams + bigrams, signed hashing, TF weighting, L2-normalized). It is honestly labeled in the UI as a local lexical embedder, **not a neural embedding model** — it captures word and word-pair overlap, not deep semantics. An OpenAI-compatible embeddings endpoint can be configured instead (environment variables only); see [METHODOLOGY.md](METHODOLOGY.md).
-
-## Optional LLM answers
-
-Set `PASSAGEPROBE_LLM_BASE_URL`, `PASSAGEPROBE_LLM_MODEL`, and `PASSAGEPROBE_LLM_API_KEY` to enable an LLM answer mode against any OpenAI-compatible chat endpoint (including local servers such as Ollama or LM Studio). It is off by default, never used by the demo or tests, and the UI warns that document context will be sent to the configured endpoint. API keys are read from the environment only and are never stored in the database or exports.
-
-## Methodology
-
-Chunking method, the BM25 variant, the local embedder design and its limits, the hybrid fusion formula, every metric formula, and the citation heuristic with its limits are documented in [METHODOLOGY.md](METHODOLOGY.md). Privacy and upload safety are in [SECURITY.md](SECURITY.md). How this compares to RAGAS, DeepEval, Phoenix, and LangSmith is in [RESEARCH.md](RESEARCH.md).
-
-## Tests
-
-```sh
-.venv/bin/python -m pytest tests/ -q
+```powershell
+git clone https://github.com/Aaronj87/passageprobe.git
+cd passageprobe
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python app.py
 ```
 
-20 tests, all offline: extraction (including generated PDF and DOCX fixtures), chunking math, hand-verified BM25 scores, embedder determinism, hybrid fusion, hand-checked metrics, citation flagging, investigator findings, optimizer behavior, upload validation, XSS-inert document handling, and demo seeding/retrieval.
+Or simply:
 
-## Limitations (stated plainly)
+```powershell
+.\run.ps1
+```
 
-- The local embedder is lexical, not neural; "semantic" retrieval here means vector cosine over that embedder unless you configure a real embedding endpoint.
-- The vector index is an exact in-memory scan, designed for developer-scale corpora, not millions of chunks. The adapter point for an ANN index is documented in METHODOLOGY.md.
-- Answer "correctness" is reported only as **reference passage coverage** (how much of the labeled evidence reached the context), never as a general quality judgment.
-- The conflict detector is a heuristic over shared context words and differing numbers; its findings are labeled SUSPECTED.
-- Single-user local tool; no authentication. Do not expose it to a network you do not trust.
+Then open **http://127.0.0.1:5000** and click "Load demo corpus".
+
+### Environment variables
+
+All optional. The app is fully functional offline with none of them set.
+
+| Variable | Purpose |
+| --- | --- |
+| `PASSAGEPROBE_PORT` | Port to bind (default 5000). |
+| `PASSAGEPROBE_MAX_UPLOAD_BYTES` | Upload size limit (default 10 MB). |
+| `PASSAGEPROBE_EMBED_BASE_URL`, `PASSAGEPROBE_EMBED_MODEL`, `PASSAGEPROBE_EMBED_API_KEY` | Use an OpenAI-compatible embeddings endpoint instead of the built-in lexical hashing embedder. |
+| `PASSAGEPROBE_LLM_BASE_URL`, `PASSAGEPROBE_LLM_MODEL`, `PASSAGEPROBE_LLM_API_KEY` | Use an OpenAI-compatible chat model for generated answers instead of extractive answers. |
+
+## Using PassageProbe
+
+**Load the demo corpus.** Click "Load demo corpus" (or `POST /api/demo/seed`). Six fictional documents and a seven-question labeled evaluation dataset are installed.
+
+**Debug a question.** In the Query Lab, pick a demo question or type your own. The stage strip shows indexing, retrieval, context assembly, answer, and citation check timings. Click any claim in the answer to inspect its source passage.
+
+**Compare strategies.** The Strategy Arena runs one question through BM25, vector, and hybrid retrieval so you can see where they disagree.
+
+**Measure a configuration.** In Evaluation, run the dataset against the current chunk size, overlap, top K, and strategy. Change one variable, run again, and compare Recall@K and MRR across runs. The Optimizer tab summarizes which measured configuration did best.
+
+**Use your own documents.** Upload through the Library tab. Extraction supports PDF, DOCX, Markdown, and plain text.
+
+## Screenshots
+
+Document library with the demo corpus loaded:
+
+![Document library](docs/screenshots/01-library.png)
+
+Evaluation run with retrieval metrics per configuration:
+
+![Evaluation results](docs/screenshots/03-evaluation.png)
+
+Chunk Explorer showing how a document was split:
+
+![Chunk Explorer](docs/screenshots/04-chunk-explorer.png)
+
+## Technology stack
+
+- Python 3.12, Flask 3, pypdf, python-docx
+- BM25 implemented in-project (`passageprobe/bm25.py`); deterministic hashing embedder for offline vector retrieval
+- SQLite for documents, chunks, and evaluation runs
+- Vanilla HTML, CSS, and JavaScript frontend
+- pytest for tests, GitHub Actions for CI
+
+## Architecture
+
+- `app.py` is the Flask application and REST API, including upload handling with a size cap.
+- `passageprobe/pipeline.py` orchestrates the stages: index, retrieve, assemble context, answer, check citations.
+- `passageprobe/chunking.py`, `passageprobe/bm25.py`, `passageprobe/embedders.py`, and `passageprobe/retrieval.py` are the retrieval core. Strategies are keyword, vector, and hybrid.
+- `passageprobe/citations.py` verifies answer claims against cited passages. `passageprobe/metrics.py` computes Recall@K, Precision@K, MRR, and coverage.
+- `passageprobe/investigator.py` produces label-driven findings. `passageprobe/extract.py` handles PDF, DOCX, Markdown, and text extraction.
+- `passageprobe/llm.py` is the optional OpenAI-compatible answer client. `passageprobe/store.py` is the SQLite layer. `METHODOLOGY.md` documents how metrics and findings are defined.
+
+## API summary
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET/POST /api/documents`, `GET /api/documents/<id>`, `GET /api/documents/<id>/chunks` | Document library and chunk inspection |
+| `POST /api/demo/seed` | Load the demo corpus and evaluation dataset |
+| `POST /api/query` | Run one question through the pipeline |
+| `POST /api/arena` | Compare retrieval strategies on one question |
+| `POST /api/citations` | Check claims in an answer against passages |
+| `GET /api/eval/dataset`, `POST /api/eval/run`, `GET /api/eval/runs` | Evaluation dataset and runs |
+| `GET /api/optimizer` | Measured-best configuration recommendation |
+| `GET /api/export/run/<id>.json` / `.csv`, `GET /api/report/run/<id>` | Export or report an evaluation run |
+
+## Running the tests
+
+```bash
+python -m pytest -q
+```
+
+The suite (20 tests) covers chunking, BM25, the hashing embedder, citation checking, metrics, and the HTTP API end to end against the demo corpus.
+
+## Security and privacy
+
+- **Local and offline by default.** Binds to 127.0.0.1, no accounts, no telemetry, no external calls unless you configure an embeddings or LLM endpoint.
+- **Uploads are bounded**: a 10 MB default size cap and a fixed set of document types. Uploaded documents are treated as untrusted content and rendered as text, never as markup.
+- **Your documents stay on your machine** in a local SQLite database under `data/`. Nothing is uploaded anywhere by the app itself.
+- See [SECURITY.md](SECURITY.md) for the full notes.
+
+## Current limitations
+
+- The default embedder is lexical feature hashing, not a neural model. It demonstrates and debugs pipeline behavior; it will not match a real embedding model on semantic similarity. Use the optional embeddings endpoint for that.
+- Extractive answers (the offline default) stitch retrieved text together; they are for inspecting retrieval, not for polished prose.
+- The demo evaluation dataset is small (seven questions). It demonstrates the harness; serious tuning needs a larger labeled set from your own corpus.
+- Single-user local tool; no authentication or sharing features.
 
 ## License
 
